@@ -123,17 +123,6 @@ export async function saveMailboxAction(f: FormData) {
   const password = newPw || (m.passwordEnc ? decrypt(m.passwordEnc) : "");
   const cfg = { host, port, secure, username, password, folder };
 
-  if (str(f, "intent") === "test") {
-    if (!host || !username || !password) back("/admin/mailbox", "err", "Host, username and password are needed to test");
-    try {
-      const r = await testConnection(cfg);
-      back("/admin/mailbox", "ok", `Connected ✓ — "${folder}" has ${r.messages} message(s), ${r.unseen} unread. Folders: ${r.folders.slice(0, 15).join(", ")}`);
-    } catch (e) {
-      if ((e as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw e;
-      back("/admin/mailbox", "err", `Connection failed: ${(e as Error).message}${(e as { responseText?: string }).responseText ? ` — ${(e as { responseText?: string }).responseText}` : ""}`);
-    }
-  }
-
   const changed = host !== m.host || username !== m.username || folder !== m.folder;
   const allowed = str(f, "allowed")
     .split(/[\s,;]+/)
@@ -155,6 +144,17 @@ export async function saveMailboxAction(f: FormData) {
       updatedAt: new Date(),
     })
     .where(eq(schema.mailbox.id, 1));
+  // Test connection also saves what was typed, so the form isn't lost when the page reloads.
+  if (str(f, "intent") === "test") {
+    if (!host || !username || !password) back("/admin/mailbox", "err", "Host, username and password are needed to test");
+    try {
+      const r = await testConnection(cfg);
+      back("/admin/mailbox", "ok", `Saved and connected ✓ — "${folder}" has ${r.messages} message(s), ${r.unseen} unread. Folders: ${r.folders.slice(0, 15).join(", ")}`);
+    } catch (e) {
+      if ((e as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw e;
+      back("/admin/mailbox", "err", `Saved, but connection failed: ${(e as Error).message}${(e as { responseText?: string }).responseText ? ` — ${(e as { responseText?: string }).responseText}` : ""}`);
+    }
+  }
   back("/admin/mailbox", "ok", changed ? "Saved. Mailbox changed — the next run rescans it (duplicates are skipped)." : "Mailbox settings saved");
 }
 
