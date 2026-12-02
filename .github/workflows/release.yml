@@ -1,0 +1,24 @@
+# Builds the standalone bundle used by the YunoHost package.
+# Push a tag like v1.0.0 to create a GitHub Release with tasklog-standalone.tar.gz
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: BUILD_STANDALONE=1 npm run build
+      - run: bash scripts/bundle-standalone.sh
+      - run: sha256sum tasklog-standalone.tar.gz | tee tasklog-standalone.tar.gz.sha256
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            tasklog-standalone.tar.gz
+            tasklog-standalone.tar.gz.sha256

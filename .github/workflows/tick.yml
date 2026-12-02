@@ -1,0 +1,20 @@
+# Hourly scheduler. The app decides whether a run is actually due,
+# so the frequency can be changed from Admin → Schedule without a redeploy.
+# Needs repo secrets: TICK_URL (https://<your-app>/api/cron/tick) and CRON_SECRET.
+name: Scheduler tick
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Ping TaskLog
+        env:
+          TICK_URL: ${{ secrets.TICK_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$TICK_URL" ]; then echo "TICK_URL secret not set — skipping"; exit 0; fi
+          curl -fsS -X POST "$TICK_URL" -H "Authorization: Bearer $CRON_SECRET" --max-time 320
