@@ -7,9 +7,9 @@ import postgres from "postgres";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = process.env.MIGRATIONS_DIR ?? path.resolve(here, "..", "drizzle");
-const url = process.env.DATABASE_URL;
+const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
 if (!url) {
-  console.error("DATABASE_URL is not set");
+  console.error("DATABASE_URL is not set. On Vercel: Storage tab -> create/connect a Neon (Postgres) database to this project for Production and Preview, then redeploy.");
   process.exit(1);
 }
 const local = /localhost|127\.0\.0\.1/.test(url) || /sslmode=disable/.test(url);

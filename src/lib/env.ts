@@ -21,7 +21,7 @@ let cached: Env | null = null;
 export function env(): Env {
   if (cached) return cached;
   const target = process.env.DEPLOY_TARGET ?? (process.env.VERCEL ? "vercel" : "local");
-  const parsed = schema.safeParse({ ...process.env, DEPLOY_TARGET: target });
+  const parsed = schema.safeParse({ ...process.env, DATABASE_URL: process.env.DATABASE_URL || process.env.POSTGRES_URL, DEPLOY_TARGET: target });
   if (!parsed.success) {
     const msg = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Invalid environment: ${msg}`);
